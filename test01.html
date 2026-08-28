@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>區組門市四象限備忘錄</title>
+  
+  <!-- PWA & iOS App Meta 標籤 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="門市四象限" />
+  <meta name="theme-color" content="#0d5c3a" />
+
+  <style>
+    :root {
+      --q1-color: #D32F2F; /* 紅色: 緊急且重要 */
+      --q2-color: #ED6C02; /* 橘色: 重要但不緊急 */
+      --q3-color: #0288D1; /* 藍色: 緊急但不重要 */
+      --q4-color: #2E7D32; /* 綠色: 不緊急不重要 */
+      --header-bg: #0b6b42;
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: #333;
+      padding-bottom: 40px;
+    }
+
+    /* 頂部操作列 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--header-bg);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .header-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .filter-btn {
+      background: #ffffff;
+      color: var(--q1-color);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--q1-color);
+      color: #fff;
+    }
+
+    /* 廣播快速指派列 */
+    .broadcast-box {
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 6px;
+      border-radius: 8px;
+    }
+
+    .broadcast-box select,
+    .broadcast-box input,
+    .broadcast-box button {
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      outline: none;
+    }
+
+    .broadcast-box input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .broadcast-box button {
+      background: #ffcc00;
+      color: #333;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 12 格門市網格佈局 */
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 12px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-container {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .grid-container {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 10px;
+      }
+    }
+
+    /* 門市卡片 */
+    .store-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .store-header {
+      background: var(--header-bg);
+      color: #ffffff;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .store-name-input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-align: center;
+      width: 100%;
+      outline: none;
+      cursor: text;
+    }
+
+    .store-name-input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+      font-style: italic;
+    }
+
+    .quadrants-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+    }
+
+    /* 四象限區塊 */
+    .quadrant {
+      border: 2px solid;
+      border-radius: 6px;
+      padding: 6px 8px;
+      min-height: 72px;
+      background: #fafafa;
+    }
+
+    .quadrant.q1 { border-color: var(--q1-color); }
+    .quadrant.q2 { border-color: var(--q2-color); }
+    .quadrant.q3 { border-color: var(--q3-color); }
+    .quadrant.q4 { border-color: var(--q4-color); }
+
+    .quadrant.hidden {
+      display: none !important;
+    }
+
+    .quadrant-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .q1 .quadrant-title { color: var(--q1-color); }
+    .q2 .quadrant-title { color: var(--q2-color); }
+    .q3 .quadrant-title { color: var(--q3-color); }
+    .q4 .quadrant-title { color: var(--q4-color); }
+
+    .add-task-btn {
+      background: transparent;
+      border: none;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: inherit;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .add-task-btn:hover {
+      background: rgba(0,0,0,0.05);
+    }
+
+    /* 待辦事項列表 */
+    .todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      background: #fff;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .todo-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #333;
+    }
+
+    .todo-text {
+      flex: 1;
+      word-break: break-all;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #9e9e9e;
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: #b0bec5;
+      font-size: 1rem;
+      font-weight: bold;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .delete-btn:hover {
+      color: #d32f2f;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="header-title">門市四象限備忘錄</div>
+      <button class="filter-btn" id="filterBtn" onclick="toggleFilter()">只看緊急重要</button>
+    </div>
+    <div class="broadcast-box">
+      <select id="targetStoreSelect">
+        <option value="all">全區廣播</option>
+      </select>
+      <select id="targetQuadrantSelect">
+        <option value="q1">緊急重要</option>
+        <option value="q2">重要不急</option>
+        <option value="q3">緊急不重</option>
+        <option value="q4">不急不重</option>
+      </select>
+      <input type="text" id="broadcastInput" placeholder="快速新增指派事項..." onkeydown="if(event.key==='Enter') addBroadcastTask()" />
+      <button onclick="addBroadcastTask()">派發</button>
+    </div>
+  </header>
+
+  <main class="grid-container" id="storesGrid"></main>
+
+  <script>
+    const DEFAULT_STORES = ['成達', '達義', '明揚', '松果', '智能', 'NCU', '學屋', '學央', '', '', '', ''];
+    const QUADRANT_CONFIG = {
+      q1: { title: '緊急且重要' },
+      q2: { title: '重要但不緊急' },
+      q3: { title: '緊急但不重要' },
+      q4: { title: '不緊急不重要' }
+    };
+
+    let storesData = [];
+    let isFilterActive = false;
+
+    function initData() {
+      const saved = localStorage.getItem('store_quadrant_data');
+      if (saved) {
+        try {
+          storesData = JSON.parse(saved);
+        } catch (e) {
+          storesData = [];
+        }
+      }
+      if (!storesData || storesData.length !== 12) {
+        storesData = DEFAULT_STORES.map((name, id) => ({
+          id: id,
+          name: name,
+          q1: [],
+          q2: [],
+          q3: [],
+          q4: []
+        }));
+        saveData();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem('store_quadrant_data', JSON.stringify(storesData));
+    }
+
+    function render() {
+      const grid = document.getElementById('storesGrid');
+      grid.innerHTML = '';
+
+      // 更新指派下拉選項
+      const select = document.getElementById('targetStoreSelect');
+      select.innerHTML = '<option value="all">全區門市</option>';
+      storesData.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name.trim() ? s.name : `門市 ${s.id + 1} (空白)`;
+        select.appendChild(opt);
+      });
+
+      // 渲染 12 格卡片
+      storesData.forEach(store => {
+        const card = document.createElement('div');
+        card.className = 'store-card';
+
+        let quadrantsHTML = '';
+        ['q1', 'q2', 'q3', 'q4'].forEach(qKey => {
+          const isHidden = isFilterActive && qKey !== 'q1';
+          const itemsHTML = store[qKey].map(item => `
+            <li class="todo-item ${item.completed ? 'completed' : ''}">
+              <input type="checkbox" ${item.completed ? 'checked' : ''} onchange="toggleItem(${store.id}, '${qKey}', ${item.id})" />
+              <span class="todo-text">${escapeHtml(item.text)}</span>
+              <button class="delete-btn" onclick="deleteItem(${store.id}, '${qKey}', ${item.id})">×</button>
+            </li>
+          `).join('');
+
+          quadrantsHTML += `
+            <div class="quadrant ${qKey} ${isHidden ? 'hidden' : ''}">
+              <div class="quadrant-title">
+                <span>${QUADRANT_CONFIG[qKey].title}</span>
+                <button class="add-task-btn" onclick="promptAddTask(${store.id}, '${qKey}')">+ 新增</button>
+              </div>
+              <ul class="todo-list">${itemsHTML}</ul>
+            </div>
+          `;
+        });
+
+        card.innerHTML = `
+          <div class="store-header">
+            <input type="text" class="store-name-input" value="${escapeHtml(store.name)}" placeholder="點擊編輯店名" onchange="updateStoreName(${store.id}, this.value)" />
+          </div>
+          <div class="quadrants-wrapper">
+            ${quadrantsHTML}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function updateStoreName(id, val) {
+      storesData[id].name = val;
+      saveData();
+      render();
+    }
+
+    function promptAddTask(storeId, qKey) {
+      const text = prompt('請輸入事項內容：');
+      if (text && text.trim()) {
+        storesData[storeId][qKey].push({
+          id: Date.now() + Math.random(),
+          text: text.trim(),
+          completed: false
+        });
+        saveData();
+        render();
+      }
+    }
+
+    function toggleItem(storeId, qKey, itemId) {
+      const item = storesData[storeId][qKey].find(t => t.id === itemId);
+      if (item) {
+        item.completed = !item.completed;
+        saveData();
+        render();
+      }
+    }
+
+    function deleteItem(storeId, qKey, itemId) {
+      storesData[storeId][qKey] = storesData[storeId][qKey].filter(t => t.id !== itemId);
+      saveData();
+      render();
+    }
+
+    function toggleFilter() {
+      isFilterActive = !isFilterActive;
+      const btn = document.getElementById('filterBtn');
+      if (isFilterActive) {
+        btn.classList.add('active');
+        btn.textContent = '顯示全部象限';
+      } else {
+        btn.classList.remove('active');
+        btn.textContent = '只看緊急重要';
+      }
+      render();
+    }
+
+    function addBroadcastTask() {
+      const input = document.getElementById('broadcastInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const storeTarget = document.getElementById('targetStoreSelect').value;
+      const qTarget = document.getElementById('targetQuadrantSelect').value;
+
+      if (storeTarget === 'all') {
+        storesData.forEach(store => {
+          store[qTarget].push({
+            id: Date.now() + Math.random(),
+            text: text,
+            completed: false
+          });
+        });
+      } else {
+        const storeId = parseInt(storeTarget, 10);
+        storesData[storeId][qTarget].push({
+          id: Date.now() + Math.random(),
+          text: text,
+          completed: false
+        });
+      }
+
+      input.value = '';
+      saveData();
+      render();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    window.onload = () => {
+      initData();
+      render();
+    };
+  </script>
+</body>
+</html>
